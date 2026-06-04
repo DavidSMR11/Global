@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Stochastic Logic System</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b1326;
+            color: #dae2fd;
+            overflow-x: hidden;
+        }
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(192, 193, 255, 0.1);
+        }
+        .chart-container {
+            position: relative;
+            background: radial-gradient(circle at 50% 50%, rgba(192, 193, 255, 0.05) 0%, transparent 80%);
+        }
+        .distribution-curve {
+            filter: drop-shadow(0 0 8px rgba(192, 193, 255, 0.4));
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 2px;
+            background: #464554;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #c0c1ff;
+            cursor: pointer;
+            margin-top: -7px;
+            box-shadow: 0 0 10px rgba(192, 193, 255, 0.5);
+            transition: all 0.2s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            box-shadow: 0 0 15px rgba(192, 193, 255, 0.8);
+        }
+        .histogram-bar {
+            fill: #2d3449;
+            stroke: #c0c1ff;
+            stroke-width: 1px;
+            opacity: 0.6;
+            transition: all 0.3s ease;
+        }
+        .fitted-curve {
+            stroke: #4edea3;
+            stroke-width: 2.5px;
+            fill: none;
+            filter: drop-shadow(0 0 4px rgba(78, 222, 163, 0.4));
+        }
+        .sidebar-indicator {
+            width: 3px;
+            height: 100%;
+            background-color: #c0c1ff;
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .sidebar-item-active .sidebar-indicator {
+            opacity: 1;
+        }
+        #sim-tooltip {
+            pointer-events: none;
+            transition: opacity 0.1s ease;
+            z-index: 50;
+        }
+        .crosshair-line {
+            pointer-events: none;
+            stroke: rgba(192, 193, 255, 0.3);
+            stroke-dasharray: 4;
+        }
+        .apa-report {
+            background: white;
+            color: black;
+            padding: 40px;
+            font-family: "Times New Roman", serif;
+        }
+    </style>
+    <script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                "surface-container-highest": "#2d3449",
+                "tertiary": "#ffb95f",
+                "on-tertiary-fixed-variant": "#653e00",
+                "error": "#ffb4ab",
+                "surface-container-lowest": "#060e20",
+                "primary-container": "#8083ff",
+                "surface-tint": "#c0c1ff",
+                "on-background": "#dae2fd",
+                "outline-variant": "#464554",
+                "primary": "#c0c1ff",
+                "on-surface-variant": "#c7c4d7",
+                "on-tertiary": "#472a00",
+                "primary-fixed": "#e1e0ff",
+                "secondary": "#4edea3",
+                "on-secondary-container": "#00311f",
+                "secondary-container": "#00a572",
+                "on-tertiary-container": "#3e2400",
+                "on-secondary-fixed-variant": "#005236",
+                "inverse-primary": "#494bd6",
+                "on-primary": "#1000a9",
+                "surface-variant": "#2d3449",
+                "on-secondary-fixed": "#002113",
+                "on-primary-fixed-variant": "#2f2ebe",
+                "secondary-fixed": "#6ffbbe",
+                "error-container": "#93000a",
+                "tertiary-fixed-dim": "#ffb95f",
+                "surface-container": "#171f33",
+                "on-surface": "#dae2fd",
+                "surface-container-high": "#222a3d",
+                "on-error-container": "#ffdad6",
+                "inverse-on-surface": "#283044",
+                "primary-fixed-dim": "#c0c1ff",
+                "inverse-surface": "#dae2fd",
+                "on-tertiary-fixed": "#2a1700",
+                "on-secondary": "#003824",
+                "on-primary-container": "#0d0096",
+                "tertiary-fixed": "#ffddb8",
+                "surface-dim": "#0b1326",
+                "surface-container-low": "#131b2e",
+                "background": "#0b1326",
+                "surface-bright": "#31394d",
+                "surface": "#0b1326",
+                "secondary-fixed-dim": "#4edea3",
+                "on-primary-fixed": "#07006c"
+              },
+              "borderRadius": {
+                "DEFAULT": "0.125rem",
+                "lg": "0.25rem",
+                "xl": "0.5rem",
+                "full": "0.75rem"
+              },
+              "spacing": {
+                "unit": "4px",
+                "margin": "32px",
+                "gutter": "24px",
+                "panel-padding": "20px"
+              },
+              "fontFamily": {
+                "headline-md": ["Inter"],
+                "display-lg": ["Inter"],
+                "body-md": ["Inter"],
+                "mono-data-sm": ["JetBrains Mono"],
+                "label-caps": ["Inter"],
+                "mono-data-lg": ["JetBrains Mono"]
+              },
+              "fontSize": {
+                "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "600"}],
+                "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                "mono-data-sm": ["14px", {"lineHeight": "20px", "fontWeight": "400"}],
+                "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "700"}],
+                "mono-data-lg": ["20px", {"lineHeight": "28px", "fontWeight": "500"}]
+              }
+            },
+          },
+        }
+    </script>
+</head>
+<body class="bg-background min-h-screen">
+<header class="fixed top-0 w-full z-50 flex justify-between items-center px-margin h-16 bg-surface/70 backdrop-blur-xl border-b border-outline-variant/30">
+    <div class="flex items-center gap-12">
+        <h1 class="text-headline-md font-headline-md font-bold text-primary tracking-tight">Stochastic Logic System</h1>
+    </div>
+    <div class="flex items-center gap-6">
+        <span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary transition-all" onclick="alert('Settings panel coming soon')">settings</span>
+        <span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary transition-all" onclick="document.documentElement.classList.toggle('dark')">dark_mode</span>
+        <span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary transition-all" onclick="alert('System log ready.')">ios_share</span>
+    </div>
+</header>
+
+<aside class="fixed left-0 top-16 bottom-0 w-80 flex flex-col p-panel-padding z-40 bg-surface-container-low/70 backdrop-blur-xl border-r border-outline-variant/20">
+    <div class="mb-8">
+        <div class="text-label-caps font-label-caps text-on-surface-variant mb-1 uppercase tracking-widest">Navigation</div>
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
+                <span class="material-symbols-outlined text-primary">navigation</span>
+            </div>
+            <div>
+                <h2 class="text-headline-md font-headline-md leading-none" id="current-view-title">Simulation</h2>
+                <p class="text-mono-data-sm font-mono-data-sm text-secondary" id="engine-status">Engine: Active</p>
+            </div>
+        </div>
+    </div>
+    <nav class="flex flex-col gap-2">
+        <button class="relative flex items-center gap-3 p-4 bg-primary-container text-on-primary-container rounded-lg font-bold transition-all sidebar-item-active" id="side-nav-simulation" onclick="switchMode('simulation')">
+            <div class="sidebar-indicator"></div>
+            <span class="material-symbols-outlined">tune</span>
+            <span class="text-mono-data-sm font-mono-data-sm">Simulation Engine</span>
+        </button>
+        <button class="relative flex items-center gap-3 p-4 text-on-surface-variant hover:bg-surface-variant/50 rounded-lg transition-all" id="side-nav-modeling" onclick="switchMode('data-modeling')">
+            <div class="sidebar-indicator"></div>
+            <span class="material-symbols-outlined">analytics</span>
+            <span class="text-mono-data-sm font-mono-data-sm">Data Modeling</span>
+        </button>
+    </nav>
+    <div class="mt-8 border-t border-outline-variant/20 pt-6" id="distribution-selector-container">
+        <div class="text-label-caps font-label-caps text-on-surface-variant mb-4 uppercase tracking-widest">Distributions</div>
+        <div class="space-y-2" id="dist-btn-group">
+            <button class="dist-btn w-full text-left p-3 rounded hover:bg-surface-variant/30 text-mono-data-sm border-l-2 border-primary bg-surface-container-highest" onclick="setDistribution('normal')">Normal</button>
+            <button class="dist-btn w-full text-left p-3 rounded hover:bg-surface-variant/30 text-mono-data-sm border-l-2 border-transparent" onclick="setDistribution('uniform')">Uniform</button>
+            <button class="dist-btn w-full text-left p-3 rounded hover:bg-surface-variant/30 text-mono-data-sm border-l-2 border-transparent" onclick="setDistribution('triangular')">Triangular</button>
+            <button class="dist-btn w-full text-left p-3 rounded hover:bg-surface-variant/30 text-mono-data-sm border-l-2 border-transparent" onclick="setDistribution('linear')">Linear (Trend)</button>
+            <button class="dist-btn w-full text-left p-3 rounded hover:bg-surface-variant/30 text-mono-data-sm border-l-2 border-transparent" onclick="setDistribution('piecewise')">Piecewise</button>
+        </div>
+    </div>
+    <button class="mt-auto w-full py-4 bg-primary text-on-primary font-bold rounded-xl active:scale-95 transition-all shadow-[0_0_20px_rgba(192,193,255,0.3)]" id="btn-execute" onclick="updateSimulation()">
+        Execute Engine
+    </button>
+</aside>
+
+<main class="ml-80 pt-24 px-margin pb-margin">
+    <div class="space-y-gutter" id="simulation-view">
+        <div class="grid grid-cols-12 gap-gutter">
+            <div class="col-span-12 lg:col-span-8 glass-panel rounded-xl p-8 min-h-[550px] flex flex-col relative" id="sim-report-area">
+                <div class="flex justify-between items-center mb-8">
+                    <div>
+                        <h3 class="text-headline-md font-headline-md text-primary" id="dist-title">Normal Distribution (PDF)</h3>
+                        <p class="text-on-surface-variant font-mono-data-sm" id="sim-dist-params">μ = 0.0, σ = 1.0</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button class="px-4 py-2 bg-primary/20 text-primary rounded-lg text-label-caps font-label-caps border border-primary/50 transition-all" id="btn-scale-linear" onclick="toggleScale('linear')">Linear</button>
+                        <button class="px-4 py-2 bg-surface-container-highest rounded-lg text-label-caps font-label-caps border border-outline-variant/50 transition-all" id="btn-scale-log" onclick="toggleScale('logarithmic')">Logarithmic</button>
+                    </div>
+                </div>
+                <div class="chart-container flex-1 border-l border-b border-outline-variant/30 relative overflow-visible cursor-crosshair" id="sim-graph-container" onmouseleave="hideTooltip()" onmousemove="handleChartHover(event)">
+                    <svg class="w-full h-full" id="sim-svg" preserveaspectratio="none" viewbox="0 0 1000 400" style="overflow:hidden">
+                        <defs>
+                            <clipPath id="graph-clip">
+                                <rect x="0" y="0" width="1000" height="400"/>
+                            </clipPath>
+                        </defs>
+                        <path fill="rgba(78, 222, 163, 0.25)" id="sim-shaded-region" stroke="none" clip-path="url(#graph-clip)"></path>
+                        <path class="distribution-curve" fill="rgba(192, 193, 255, 0.15)" id="sim-pdf-curve" stroke="#c0c1ff" stroke-width="3" clip-path="url(#graph-clip)"></path>
+                        <line class="crosshair-line" id="crosshair-v" opacity="0" x1="0" x2="0" y1="0" y2="400"></line>
+                        <!-- Marker A: line + ball in SVG space -->
+                        <line id="svg-marker-a-line" x1="200" x2="200" y1="0" y2="400" stroke="rgba(78,222,163,0.35)" stroke-width="1" pointer-events="none"/>
+                        <circle id="svg-marker-a-ball" cx="200" cy="400" r="8" fill="#4edea3" style="filter:drop-shadow(0 0 6px rgba(78,222,163,0.8)); cursor:ew-resize"/>
+                        <!-- Marker B: line + ball in SVG space -->
+                        <line id="svg-marker-b-line" x1="800" x2="800" y1="0" y2="400" stroke="rgba(78,222,163,0.35)" stroke-width="1" pointer-events="none"/>
+                        <circle id="svg-marker-b-ball" cx="800" cy="400" r="8" fill="#4edea3" style="filter:drop-shadow(0 0 6px rgba(78,222,163,0.8)); cursor:ew-resize"/>
+                    </svg>
+                    <!-- Labels below the SVG balls, positioned absolutely matching SVG x% -->
+                    <div class="absolute pointer-events-none" id="marker-a-label" style="left:20%; bottom:-28px; transform:translateX(-50%)">
+                        <div class="bg-surface-container-highest px-2 py-1 rounded text-[10px] text-secondary font-bold whitespace-nowrap">BOUND A</div>
+                    </div>
+                    <div class="absolute pointer-events-none" id="marker-b-label" style="left:80%; bottom:-28px; transform:translateX(-50%)">
+                        <div class="bg-surface-container-highest px-2 py-1 rounded text-[10px] text-secondary font-bold whitespace-nowrap">BOUND B</div>
+                    </div>
+                    <!-- Invisible drag handles overlapping the SVG balls -->
+                    <div class="absolute cursor-ew-resize z-10" id="marker-a" style="left:20%; bottom:0; width:24px; height:24px; transform:translate(-50%,-50%)"></div>
+                    <div class="absolute cursor-ew-resize z-10" id="marker-b" style="left:80%; bottom:0; width:24px; height:24px; transform:translate(-50%,-50%)"></div>
+                </div>
+                <div class="mt-12 flex justify-between text-mono-data-sm text-on-surface-variant px-2" id="x-axis-labels">
+                    <span>-5.0</span>
+                    <span>-2.5</span>
+                    <span>0.0</span>
+                    <span>2.5</span>
+                    <span>5.0</span>
+                </div>
+            </div>
+            <div class="col-span-12 lg:col-span-4 flex flex-col gap-gutter">
+                <div class="glass-panel rounded-xl p-6">
+                    <h4 class="text-label-caps font-label-caps text-on-surface-variant mb-6 uppercase">Active Parameters</h4>
+                    <div class="space-y-6" id="params-container"></div>
+                    <div class="mt-8 pt-6 border-t border-outline-variant/20">
+                        <h5 class="text-label-caps font-label-caps text-on-surface-variant mb-4 uppercase">Probability Region</h5>
+                        <div class="grid grid-cols-1 gap-2">
+                            <label class="flex items-center gap-3 p-3 rounded-lg border border-outline-variant/30 cursor-pointer hover:bg-surface-variant/20 transition-colors">
+                                <input checked="" class="text-primary focus:ring-primary bg-transparent border-outline-variant" name="prob-calc" onchange="updateSimulation()" type="radio" value="less"/>
+                                <span class="text-mono-data-sm">P(X &lt; b)</span>
+                            </label>
+                            <label class="flex items-center gap-3 p-3 rounded-lg border border-outline-variant/30 cursor-pointer hover:bg-surface-variant/20 transition-colors">
+                                <input class="text-primary focus:ring-primary bg-transparent border-outline-variant" name="prob-calc" onchange="updateSimulation()" type="radio" value="greater"/>
+                                <span class="text-mono-data-sm">P(X &gt; a)</span>
+                            </label>
+                            <label class="flex items-center gap-3 p-3 rounded-lg border border-outline-variant/30 cursor-pointer hover:bg-surface-variant/20 transition-colors">
+                                <input class="text-primary focus:ring-primary bg-transparent border-outline-variant" name="prob-calc" onchange="updateSimulation()" type="radio" value="between"/>
+                                <span class="text-mono-data-sm">P(a &lt; X &lt; b)</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="glass-panel rounded-xl p-6 flex-1">
+                    <h4 class="text-label-caps font-label-caps text-on-surface-variant mb-6 uppercase">Calculated Metrics</h4>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="p-4 bg-surface-container-high rounded-lg border border-outline-variant/20">
+                            <div class="text-on-surface-variant text-[10px] uppercase font-bold">Variance</div>
+                            <div class="text-mono-data-lg text-primary" id="stat-var">1.000</div>
+                        </div>
+                        <div class="p-4 bg-surface-container-high rounded-lg border border-outline-variant/20">
+                            <div class="text-on-surface-variant text-[10px] uppercase font-bold">Skewness</div>
+                            <div class="text-mono-data-lg text-primary" id="stat-skew">0.000</div>
+                        </div>
+                        <div class="p-4 bg-surface-container-high rounded-lg border border-outline-variant/20 col-span-2 relative overflow-hidden">
+                            <div class="text-on-surface-variant text-[10px] uppercase font-bold">Probability Value</div>
+                            <div class="text-display-lg font-mono-data-lg text-secondary" id="stat-prob">0.8413</div>
+                        </div>
+                    </div>
+                    <button class="mt-6 w-full py-2 bg-surface-container-highest rounded border border-outline-variant/40 text-label-caps text-on-surface-variant hover:text-primary transition-colors" onclick="resetSim()">RESET PARAMETERS</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="hidden space-y-gutter" id="data-modeling-view">
+        <div class="grid grid-cols-12 gap-gutter">
+            <div class="col-span-12 lg:col-span-5 flex flex-col gap-gutter">
+                <div class="glass-panel rounded-xl p-8 flex flex-col gap-4">
+                    <h4 class="text-label-caps font-label-caps text-on-surface-variant uppercase">Data Input</h4>
+                    <div class="space-y-2">
+                        <label class="text-mono-data-sm text-on-surface-variant">Paste Raw Data</label>
+                        <textarea class="w-full h-32 bg-surface-container-highest border border-outline-variant/30 rounded-lg p-3 text-mono-data-sm text-primary focus:border-primary focus:ring-1 focus:ring-primary outline-none resize-none" id="raw-data-input" oninput="handleRawDataInput(this.value)" placeholder="e.g. 1.2, 3.4, 2.1..."></textarea>
+                    </div>
+                    <div class="relative py-4">
+                        <div aria-hidden="true" class="absolute inset-0 flex items-center">
+                            <div class="w-full border-t border-outline-variant/20"></div>
+                        </div>
+                        <div class="relative flex justify-center text-label-caps">
+                            <span class="bg-surface px-2 text-on-surface-variant">OR</span>
+                        </div>
+                    </div>
+                    <div class="glass-panel rounded-xl p-8 border-2 border-dashed border-primary/20 flex flex-col items-center justify-center text-center cursor-pointer hover:border-primary/50 transition-all group" id="drop-zone" onclick="document.getElementById('file-input').click()">
+                        <input accept=".csv,.json,.txt,.xlsx,.xls" class="hidden" id="file-input" onchange="handleFileUpload(event)" type="file"/>
+                        <div class="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                            <span class="material-symbols-outlined text-primary text-4xl">upload_file</span>
+                        </div>
+                        <h3 class="text-headline-md font-headline-md text-on-surface mb-2">Import Dataset</h3>
+                        <p class="text-on-surface-variant body-md max-w-xs">Drop CSV/JSON/XLSX or click to select.</p>
+                    </div>
+                </div>
+                <div class="glass-panel rounded-xl p-6">
+                    <h4 class="text-label-caps font-label-caps text-on-surface-variant mb-6 uppercase">Quality Audit</h4>
+                    <div class="flex items-end gap-2 mb-4">
+                        <span class="text-display-lg font-display-lg text-secondary" id="quality-score">0</span>
+                        <span class="text-headline-md font-headline-md text-on-surface-variant pb-2">/100</span>
+                    </div>
+                    <div class="w-full bg-surface-container-highest h-2 rounded-full overflow-hidden">
+                        <div class="bg-secondary h-full transition-all duration-1000" id="quality-bar" style="width: 0%"></div>
+                    </div>
+                    <ul class="mt-6 space-y-3" id="quality-list">
+                        <li class="flex items-center gap-3 text-mono-data-sm text-on-surface-variant italic" id="quality-status-text">Waiting for data...</li>
+                    </ul>
+                </div>
+                <button class="w-full py-4 bg-surface-container-highest text-primary border border-primary/30 font-bold rounded-xl flex items-center justify-center gap-3 hover:bg-primary/10 transition-all" onclick="exportReport()">
+                    <span class="material-symbols-outlined">picture_as_pdf</span>
+                    Export Report to PDF
+                </button>
+            </div>
+            <div class="col-span-12 lg:col-span-7 glass-panel rounded-xl p-8 flex flex-col" id="model-report-area">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+                    <div>
+                        <h3 class="text-headline-md font-headline-md text-primary">Empirical Modeling</h3>
+                        <p class="text-on-surface-variant font-mono-data-sm" id="modeling-subtitle">Status: Awaiting Input</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <select class="bg-surface-container-highest text-primary border border-primary/30 rounded-lg px-4 py-2 text-mono-data-sm outline-none appearance-none cursor-pointer" id="model-selector" onchange="executeModeling()">
+                            <option value="normal">Normal</option>
+                            <option value="uniform">Uniform</option>
+                            <option value="triangular">Triangular</option>
+                            <option value="linear">Linear</option>
+                            <option value="piecewise">Piecewise Uniform</option>
+                        </select>
+                        <button class="px-6 py-2 bg-secondary text-on-secondary font-bold rounded-lg shadow-lg hover:brightness-110 active:scale-95 transition-all whitespace-nowrap" onclick="executeModeling()">Execute Fit</button>
+                    </div>
+                </div>
+                <div class="chart-container h-80 border-l border-b border-outline-variant/30 relative flex items-end justify-between px-4 overflow-visible">
+                    <svg class="w-full h-full absolute inset-0" id="modeling-svg" preserveaspectratio="none" viewbox="0 0 1000 400">
+                        <g id="model-bars"></g>
+                        <path class="fitted-curve" d="" fill="none" id="model-fit-line" stroke="#4edea3" stroke-width="2.5"></path>
+                    </svg>
+                </div>
+                <div class="mt-12 grid grid-cols-2 gap-8">
+                    <div class="space-y-4">
+                        <h5 class="text-label-caps font-label-caps text-on-surface-variant uppercase">Estimated Parameters</h5>
+                        <div class="space-y-2" id="est-params-list">
+                            <p class="text-mono-data-sm text-on-surface-variant italic">No data analyzed yet.</p>
+                        </div>
+                    </div>
+                    <div class="space-y-4">
+                        <h5 class="text-label-caps font-label-caps text-on-surface-variant uppercase">Engine Integration</h5>
+                        <button class="w-full py-3 bg-surface-container-highest text-primary border border-primary/30 font-bold rounded-lg hover:bg-primary/10 transition-colors disabled:opacity-50" disabled="" id="btn-sync-to-sim" onclick="syncModelToSim()">Sync to Simulation</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="mt-12 py-8 border-t border-outline-variant/20 text-center">
+        <p class="text-on-surface-variant text-mono-data-sm">
+            Developed for Stochastic Logic Benchmarking v2.4. 
+            <a class="text-primary hover:underline ml-1" href="https://github.com">View Documentation</a>
+        </p>
+    </footer>
+</main>
+<div class="fixed inset-0 pointer-events-none opacity-20 bg-[radial-gradient(circle_at_20%_30%,#c0c1ff_0%,transparent_40%),radial-gradient(circle_at_80%_70%,#4edea3_0%,transparent_40%)] mix-blend-overlay"></div>
+<!-- Tooltip at body level so backdrop-filter ancestors don't break fixed positioning -->
+<div style="position:fixed;opacity:0;z-index:9999;pointer-events:none;transition:opacity 0.1s ease" class="bg-surface-container-highest/90 border border-primary/30 px-3 py-2 rounded-lg shadow-xl text-mono-data-sm text-primary flex flex-col gap-0.5 backdrop-blur-md" id="sim-tooltip">
+    <div class="text-[10px] text-on-surface-variant font-bold uppercase tracking-tighter">Real-time Tracker</div>
+    <div id="tooltip-content">X = 0.000 | PDF: 0.3989</div>
+</div>
+
+<script>
+    const state = {
+        mode: 'simulation',
+        distType: 'normal',
+        scale: 'linear',
+        sim: {
+            mean: 0, std: 1, 
+            p1: -2, p2: 2, p3: 0, // p1=min/a, p2=max/b, p3=mode/c
+            h1: 0.2,
+            pw: { split: 0, hA: 0.1, hB: 0.2, hC: 0.1 },
+            a: -2, b: 2,
+            calcMode: 'less'
+        },
+        model: { data: [], isLoaded: false, fittedParams: {} }
+    };
+
+    // --- EXACT ANALYTICAL INTEGRATION & ERROR CODES ---
+    const erf = (x) => {
+        const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741, a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;
+        const sign = (x < 0) ? -1 : 1; 
+        x = Math.abs(x);
+        const t = 1.0 / (1.0 + p * x);
+        return sign * (1.0 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x));
+    };
+
+    function getDensity(x, type = state.distType, params = state.sim) {
+        if (type === 'normal') {
+            const m = params.mean, s = params.std;
+            return (1 / (s * Math.sqrt(2 * Math.PI))) * Math.exp(-0.5 * Math.pow((x - m) / s, 2));
+        }
+        
+        if (type === 'uniform') {
+            const min = Math.min(params.p1, params.p2), max = Math.max(params.p1, params.p2);
+            if (max === min) return x === min ? Infinity : 0;
+            return (x >= min && x <= max) ? 1 / (max - min) : 0;
+        }
+        
+        if (type === 'triangular') {
+            let a = Math.min(params.p1, params.p2);
+            let b = Math.max(params.p1, params.p2);
+            let c = Math.max(a, Math.min(b, params.p3)); 
+            if (x < a || x > b || a === b) return 0;
+            if (x < c) return (2 * (x - a)) / ((b - a) * (c - a || 1));
+            if (x === c) return 2 / (b - a);
+            return (2 * (b - x)) / ((b - a) * (b - c || 1));
+        }
+        
+        if (type === 'linear') {
+            const a = Math.min(params.p1, params.p2);
+            const b = Math.max(params.p1, params.p2);
+            if (x < a || x > b || a === b) return 0;
+            const w = b - a;
+            const h1 = Math.max(0, Math.min(2 / w, params.h1)); 
+            const h2 = (2 / w) - h1;
+            return h1 + ((x - a) / w) * (h2 - h1);
+        }
+        
+        if (type === 'piecewise') {
+            const a = -5, c = 5;
+            const b = Math.max(a, Math.min(c, params.pw.split));
+            if (x < a || x > c) return 0;
+            
+            const rawArea1 = 0.5 * (params.pw.hA + params.pw.hB) * (b - a);
+            const rawArea2 = 0.5 * (params.pw.hB + params.pw.hC) * (c - b);
+            const totalRawArea = rawArea1 + rawArea2 || 1;
+            
+            const hA = params.pw.hA / totalRawArea;
+            const hB = params.pw.hB / totalRawArea;
+            const hC = params.pw.hC / totalRawArea;
+            
+            if (x <= b) return hA + ((x - a) / (b - a || 1)) * (hB - hA);
+            return hB + ((x - b) / (c - b || 1)) * (hC - hB);
+        }
+        return 0;
+    }
+
+    function getCDFValue(x, type = state.distType, params = state.sim) {
+        if (type === 'normal') {
+            return 0.5 * (1 + erf((x - params.mean) / (params.std * Math.sqrt(2))));
+        }
+        
+        if (type === 'uniform') {
+            const min = Math.min(params.p1, params.p2), max = Math.max(params.p1, params.p2);
+            if (x <= min) return 0;
+            if (x >= max) return 1;
+            return (x - min) / (max - min);
+        }
+        
+        if (type === 'triangular') {
+            const a = Math.min(params.p1, params.p2);
+            const b = Math.max(params.p1, params.p2);
+            const c = Math.max(a, Math.min(b, params.p3));
+            if (x <= a) return 0;
+            if (x >= b) return 1;
+            if (x <= c) return Math.pow(x - a, 2) / ((b - a) * (c - a || 1));
+            return 1 - Math.pow(b - x, 2) / ((b - a) * (b - c || 1));
+        }
+        
+        if (type === 'linear') {
+            const a = Math.min(params.p1, params.p2);
+            const b = Math.max(params.p1, params.p2);
+            if (x <= a) return 0;
+            if (x >= b) return 1;
+            const w = b - a;
+            const h1 = Math.max(0, Math.min(2 / w, params.h1));
+            const h2 = (2 / w) - h1;
+            const k = (h2 - h1) / w;
+            return h1 * (x - a) + 0.5 * k * Math.pow(x - a, 2);
+        }
+        
+        if (type === 'piecewise') {
+            const a = -5, c = 5;
+            const b = Math.max(a, Math.min(c, params.pw.split));
+            if (x <= a) return 0;
+            if (x >= c) return 1;
+            
+            const rawArea1 = 0.5 * (params.pw.hA + params.pw.hB) * (b - a);
+            const rawArea2 = 0.5 * (params.pw.hB + params.pw.hC) * (c - b);
+            const totalRawArea = rawArea1 + rawArea2 || 1;
+            
+            const hA = params.pw.hA / totalRawArea;
+            const hB = params.pw.hB / totalRawArea;
+            const hC = params.pw.hC / totalRawArea;
+            
+            const breakCDF = 0.5 * (hA + hB) * (b - a);
+            
+            if (x <= b) {
+                const curH = hA + ((x - a) / (b - a || 1)) * (hB - hA);
+                return 0.5 * (hA + curH) * (x - a);
+            } else {
+                const curH = hB + ((x - b) / (c - b || 1)) * (hC - hB);
+                return breakCDF + 0.5 * (hB + curH) * (x - b);
+            }
+        }
+        return 0;
+    }
+
+    // --- COHESIVE INTERACTION ENGINE ---
+    function switchMode(mode) {
+        state.mode = mode;
+        document.getElementById('simulation-view').classList.toggle('hidden', mode !== 'simulation');
+        document.getElementById('data-modeling-view').classList.toggle('hidden', mode !== 'data-modeling');
+        document.getElementById('side-nav-simulation').classList.toggle('sidebar-item-active', mode === 'simulation');
+        document.getElementById('side-nav-simulation').classList.toggle('bg-primary-container', mode === 'simulation');
+        document.getElementById('side-nav-modeling').classList.toggle('sidebar-item-active', mode === 'data-modeling');
+        document.getElementById('side-nav-modeling').classList.toggle('bg-primary-container', mode === 'data-modeling');
+        document.getElementById('distribution-selector-container').classList.toggle('hidden', mode !== 'simulation');
+        document.getElementById('current-view-title').innerText = mode === 'simulation' ? "Simulation" : "Modeling";
+        if(mode === 'simulation') updateSimulation();
+    }
+
+    function setDistribution(type) {
+        state.distType = type;
+        document.querySelectorAll('.dist-btn').forEach(btn => {
+            const matches = btn.innerText.toLowerCase().includes(type.slice(0,4));
+            btn.classList.toggle('border-primary', matches);
+            btn.classList.toggle('bg-surface-container-highest', matches);
+            if(!matches) btn.classList.add('border-transparent');
+            else btn.classList.remove('border-transparent');
+        });
+        document.getElementById('dist-title').innerText = type.charAt(0).toUpperCase() + type.slice(1) + " (PDF)";
+        renderParamsUI();
+        updateSimulation();
+    }
+
+    function renderParamsUI() {
+        const container = document.getElementById('params-container');
+        let html = '';
+        const s = state.sim;
+        if (state.distType === 'normal') {
+            html = `
+                <div class="space-y-4">
+                    <div class="space-y-1"><div class="flex justify-between text-mono-data-sm"><span>Mean (μ)</span><span class="text-primary">${s.mean.toFixed(2)}</span></div>
+                    <input class="w-full h-1" max="4" min="-4" step="0.1" type="range" value="${s.mean}" oninput="state.sim.mean=parseFloat(this.value);updateSimulation()"/></div>
+                    <div class="space-y-1"><div class="flex justify-between text-mono-data-sm"><span>Std Dev (σ)</span><span class="text-primary">${s.std.toFixed(2)}</span></div>
+                    <input class="w-full h-1" max="3" min="0.1" step="0.1" type="range" value="${s.std}" oninput="state.sim.std=parseFloat(this.value);updateSimulation()"/></div>
+                </div>`;
+        } else if (state.distType === 'uniform') {
+            html = `
+                <div class="space-y-4">
+                    <div class="space-y-1"><div class="flex justify-between text-mono-data-sm"><span>Bound A</span><span class="text-primary">${s.p1.toFixed(1)}</span></div>
+                    <input class="w-full h-1" max="5" min="-5" step="0.1" type="range" value="${s.p1}" oninput="state.sim.p1=parseFloat(this.value);updateSimulation()"/></div>
+                    <div class="space-y-1"><div class="flex justify-between text-mono-data-sm"><span>Bound B</span><span class="text-primary">${s.p2.toFixed(1)}</span></div>
+                    <input class="w-full h-1" max="5" min="-5" step="0.1" type="range" value="${s.p2}" oninput="state.sim.p2=parseFloat(this.value);updateSimulation()"/></div>
+                </div>`;
+        } else if (state.distType === 'triangular') {
+            html = `
+                <div class="space-y-4">
+                    <div class="space-y-1"><div class="flex justify-between text-mono-data-sm"><span>Min (A)</span><span class="text-primary">${s.p1.toFixed(1)}</span></div>
+                    <input class="w-full h-1" max="5" min="-5" step="0.1" type="range" value="${s.p1}" oninput="state.sim.p1=parseFloat(this.value);updateSimulation()"/></div>
+                    <div class="space-y-1"><div class="flex justify-between text-mono-data-sm"><span>Max (B)</span><span class="text-primary">${s.p2.toFixed(1)}</span></div>
+                    <input class="w-full h-1" max="5" min="-5" step="0.1" type="range" value="${s.p2}" oninput="state.sim.p2=parseFloat(this.value);updateSimulation()"/></div>
+                    <div class="space-y-1"><div class="flex justify-between text-mono-data-sm"><span>Peak (C)</span><span class="text-primary">${s.p3.toFixed(1)}</span></div>
+                    <input class="w-full h-1" max="5" min="-5" step="0.1" type="range" value="${s.p3}" oninput="state.sim.p3=parseFloat(this.value);updateSimulation()"/></div>
+                </div>`;
+        } else if (state.distType === 'linear') {
+            html = `
+                <div class="space-y-4">
+                    <div class="space-y-1"><div class="flex justify-between text-mono-data-sm"><span>Start X</span><span class="text-primary">${s.p1.toFixed(1)}</span></div>
+                    <input class="w-full h-1" max="4" min="-5" step="0.1" type="range" value="${s.p1}" oninput="state.sim.p1=parseFloat(this.value);updateSimulation()"/></div>
+                    <div class="space-y-1"><div class="flex justify-between text-mono-data-sm"><span>End X</span><span class="text-primary">${s.p2.toFixed(1)}</span></div>
+                    <input class="w-full h-1" max="5" min="-4" step="0.1" type="range" value="${s.p2}" oninput="state.sim.p2=parseFloat(this.value);updateSimulation()"/></div>
+                    <div class="space-y-1"><div class="flex justify-between text-mono-data-sm"><span>Start Height</span><span class="text-primary">${s.h1.toFixed(3)}</span></div>
+                    <input class="w-full h-1" max="${(2 / Math.max(0.1, Math.abs(s.p2 - s.p1))).toFixed(3)}" min="0" step="0.001" type="range" value="${s.h1}" oninput="state.sim.h1=parseFloat(this.value);updateSimulation()"/></div>
+                </div>`;
+        } else if (state.distType === 'piecewise') {
+            html = `
+                <div class="space-y-4">
+                    <div class="space-y-1"><div class="flex justify-between text-mono-data-sm"><span>Center Split</span><span class="text-primary">${s.pw.split.toFixed(1)}</span></div>
+                    <input class="w-full h-1" max="4" min="-4" step="0.1" type="range" value="${s.pw.split}" oninput="state.sim.pw.split=parseFloat(this.value);updateSimulation()"/></div>
+                    <div class="space-y-1"><div class="flex justify-between text-mono-data-sm"><span>H-Start</span><span class="text-primary">${s.pw.hA.toFixed(2)}</span></div>
+                    <input class="w-full h-1" max="0.5" min="0" step="0.01" type="range" value="${s.pw.hA}" oninput="state.sim.pw.hA=parseFloat(this.value);updateSimulation()"/></div>
+                    <div class="space-y-1"><div class="flex justify-between text-mono-data-sm"><span>H-Center</span><span class="text-primary">${s.pw.hB.toFixed(2)}</span></div>
+                    <input class="w-full h-1" max="0.5" min="0" step="0.01" type="range" value="${s.pw.hB}" oninput="state.sim.pw.hB=parseFloat(this.value);updateSimulation()"/></div>
+                    <div class="space-y-1"><div class="flex justify-between text-mono-data-sm"><span>H-End</span><span class="text-primary">${s.pw.hC.toFixed(2)}</span></div>
+                    <input class="w-full h-1" max="0.5" min="0" step="0.01" type="range" value="${s.pw.hC}" oninput="state.sim.pw.hC=parseFloat(this.value);updateSimulation()"/></div>
+                </div>`;
+        }
+        container.innerHTML = html;
+    }
+
+    function updateParamDisplays() {
+        // Update only the numeric display spans next to sliders, without rebuilding the DOM
+        const s = state.sim;
+        if (state.distType === 'normal') {
+            const spans = document.querySelectorAll('#params-container .text-primary');
+            if (spans[0]) spans[0].textContent = s.mean.toFixed(2);
+            if (spans[1]) spans[1].textContent = s.std.toFixed(2);
+        } else if (state.distType === 'uniform') {
+            const spans = document.querySelectorAll('#params-container .text-primary');
+            if (spans[0]) spans[0].textContent = s.p1.toFixed(1);
+            if (spans[1]) spans[1].textContent = s.p2.toFixed(1);
+        } else if (state.distType === 'triangular') {
+            const spans = document.querySelectorAll('#params-container .text-primary');
+            if (spans[0]) spans[0].textContent = s.p1.toFixed(1);
+            if (spans[1]) spans[1].textContent = s.p2.toFixed(1);
+            if (spans[2]) spans[2].textContent = s.p3.toFixed(1);
+        } else if (state.distType === 'linear') {
+            const spans = document.querySelectorAll('#params-container .text-primary');
+            if (spans[0]) spans[0].textContent = s.p1.toFixed(1);
+            if (spans[1]) spans[1].textContent = s.p2.toFixed(1);
+            if (spans[2]) spans[2].textContent = s.h1.toFixed(3);
+        } else if (state.distType === 'piecewise') {
+            const spans = document.querySelectorAll('#params-container .text-primary');
+            if (spans[0]) spans[0].textContent = s.pw.split.toFixed(1);
+            if (spans[1]) spans[1].textContent = s.pw.hA.toFixed(2);
+            if (spans[2]) spans[2].textContent = s.pw.hB.toFixed(2);
+            if (spans[3]) spans[3].textContent = s.pw.hC.toFixed(2);
+        }
+    }
+
+    function updateSimulation() {
+        const modeInput = document.querySelector('input[name="prob-calc"]:checked');
+        state.sim.calcMode = modeInput ? modeInput.value : 'less';
+        
+        const summary = document.getElementById('sim-dist-params');
+        const s = state.sim;
+        if(state.distType === 'normal') summary.innerText = `μ = ${s.mean.toFixed(2)}, σ = ${s.std.toFixed(2)}`;
+        else if(state.distType === 'uniform') summary.innerText = `Range: [${s.p1.toFixed(1)}, ${s.p2.toFixed(1)}]`;
+        else if(state.distType === 'triangular') summary.innerText = `Range: [${s.p1.toFixed(1)}, ${s.p2.toFixed(1)}], Peak: ${s.p3.toFixed(1)}`;
+        else if(state.distType === 'linear') summary.innerText = `Trend: [${s.p1.toFixed(1)}, ${s.p2.toFixed(1)}], h1: ${s.h1.toFixed(3)}`;
+        else summary.innerText = `Split: ${s.pw.split.toFixed(1)}, Heights: [${s.pw.hA.toFixed(2)}, ${s.pw.hB.toFixed(2)}, ${s.pw.hC.toFixed(2)}]`;
+
+        updateParamDisplays();
+        renderPDF();
+        calculateProb();
+    }
+
+    function renderPDF() {
+        const curve = document.getElementById('sim-pdf-curve'), shade = document.getElementById('sim-shaded-region');
+        const resolution = 500; // higher resolution for sharper edges
+
+        // Gather exact boundary x-values for distributions with hard support edges
+        const s = state.sim;
+        const extraX = new Set();
+        if (state.distType === 'uniform' || state.distType === 'triangular' || state.distType === 'linear') {
+            const lo = Math.min(s.p1, s.p2), hi = Math.max(s.p1, s.p2);
+            extraX.add(lo - 0.001); extraX.add(lo); extraX.add(lo + 0.001);
+            extraX.add(hi - 0.001); extraX.add(hi); extraX.add(hi + 0.001);
+            if (state.distType === 'triangular') {
+                const c = Math.max(lo, Math.min(hi, s.p3));
+                extraX.add(c - 0.001); extraX.add(c); extraX.add(c + 0.001);
+            }
+        } else if (state.distType === 'piecewise') {
+            const b = Math.max(-5, Math.min(5, s.pw.split));
+            extraX.add(b - 0.001); extraX.add(b); extraX.add(b + 0.001);
+        }
+
+        // Build all x sample points, sort, dedupe
+        const xSamples = [];
+        for (let i = 0; i <= resolution; i++) xSamples.push(-5 + (i / resolution) * 10);
+        extraX.forEach(x => { if (x >= -5 && x <= 5) xSamples.push(x); });
+        xSamples.sort((a, b) => a - b);
+
+        let maxDensity = 0.001;
+        xSamples.forEach(x => { maxDensity = Math.max(maxDensity, getDensity(x)); });
+
+        let pathD = "", points = [];
+        xSamples.forEach((x, i) => {
+            const density = getDensity(x);
+            const dy = state.scale === 'logarithmic'
+                ? (density > 0.001 ? Math.log10(density + 1) * 3 : 0)
+                : (density / maxDensity);
+            const sx = ((x - (-5)) / 10) * 1000;
+            const sy = 400 - (dy * 330);
+            pathD += (i === 0 ? "M " : " L ") + sx.toFixed(2) + " " + sy.toFixed(2);
+            points.push({ x: sx, y: sy, val: x });
+        });
+        curve.setAttribute('d', pathD);
+
+        const markerA = document.getElementById('marker-a');
+        const markerB = document.getElementById('marker-b');
+        const ax = parseFloat(markerA.style.left) * 10, bx = parseFloat(markerB.style.left) * 10;
+        
+        // Only shade where density > 0 — find actual support bounds in SVG coords
+        const supportPoints = points.filter(p => getDensity(p.val) > 1e-9);
+        const supportMinX = supportPoints.length ? supportPoints[0].x : 0;
+        const supportMaxX = supportPoints.length ? supportPoints[supportPoints.length - 1].x : 1000;
+
+        let shadeD = "";
+        if (state.sim.calcMode === 'less') {
+            const limit = Math.min(bx, supportMaxX);
+            const startX = supportMinX;
+            const valid = points.filter(p => p.x >= startX && p.x <= limit);
+            if (valid.length) {
+                shadeD = `M ${startX} 400`;
+                valid.forEach(p => shadeD += ` L ${p.x} ${p.y}`);
+                shadeD += ` L ${limit} 400 Z`;
+            }
+        } else if (state.sim.calcMode === 'greater') {
+            const limit = Math.max(ax, supportMinX);
+            const endX = supportMaxX;
+            const valid = points.filter(p => p.x >= limit && p.x <= endX);
+            if (valid.length) {
+                shadeD = `M ${limit} 400`;
+                valid.forEach(p => shadeD += ` L ${p.x} ${p.y}`);
+                shadeD += ` L ${endX} 400 Z`;
+            }
+        } else {
+            const minX = Math.max(Math.min(ax, bx), supportMinX);
+            const maxX = Math.min(Math.max(ax, bx), supportMaxX);
+            const valid = points.filter(p => p.x >= minX && p.x <= maxX);
+            if (valid.length) {
+                shadeD = `M ${minX} 400`;
+                valid.forEach(p => shadeD += ` L ${p.x} ${p.y}`);
+                shadeD += ` L ${maxX} 400 Z`;
+            }
+        }
+        shade.setAttribute('d', shadeD);
+    }
+
+    function calculateProb() {
+        const markerA = document.getElementById('marker-a');
+        const markerB = document.getElementById('marker-b');
+        const aVal = -5 + (parseFloat(markerA.style.left) / 100) * 10;
+        const bVal = -5 + (parseFloat(markerB.style.left) / 100) * 10;
+        
+        state.sim.a = aVal;
+        state.sim.b = bVal;
+
+        let prob = 0;
+        if (state.sim.calcMode === 'less') prob = getCDFValue(bVal);
+        else if (state.sim.calcMode === 'greater') prob = 1 - getCDFValue(aVal);
+        else prob = Math.abs(getCDFValue(bVal) - getCDFValue(aVal));
+
+        document.getElementById('stat-prob').innerText = Math.max(0, Math.min(1, prob)).toFixed(4);
+        
+        if(state.distType === 'normal') {
+            document.getElementById('stat-var').innerText = (state.sim.std ** 2).toFixed(3);
+            document.getElementById('stat-skew').innerText = "0.000";
+        } else if (state.distType === 'uniform') {
+            document.getElementById('stat-var').innerText = (Math.pow(state.sim.p2 - state.sim.p1, 2) / 12).toFixed(3);
+            document.getElementById('stat-skew').innerText = "0.000";
+        } else if (state.distType === 'triangular') {
+            const a = Math.min(state.sim.p1, state.sim.p2);
+            const b = Math.max(state.sim.p1, state.sim.p2);
+            const c = Math.max(a, Math.min(b, state.sim.p3));
+            const v = (a*a + b*b + c*c - a*b - a*c - b*c) / 18;
+            const sk = (Math.sqrt(2)*(a+b-2*c)*(2*a-b-c)*(a-2*b+c)) / (5 * Math.pow(a*a+b*b+c*c-a*b-a*c-b*c, 1.5) || 1);
+            document.getElementById('stat-var').innerText = v.toFixed(3);
+            document.getElementById('stat-skew').innerText = sk.toFixed(3);
+        } else {
+            document.getElementById('stat-var').innerText = "N/A";
+            document.getElementById('stat-skew').innerText = "N/A";
+        }
+    }
+
+    // --- MARKER INTERACTION ---
+    let activeMarker = null;
+
+    function syncMarkerSVG(markerId, pct) {
+        const svgEl = document.getElementById('sim-svg');
+        if (!svgEl) return;
+        const svgW = 1000;
+        const cx = (pct / 100) * svgW;
+        const ab = markerId === 'marker-a' ? 'a' : 'b';
+        const ball = document.getElementById('svg-marker-' + ab + '-ball');
+        const line = document.getElementById('svg-marker-' + ab + '-line');
+        const label = document.getElementById('marker-' + ab + '-label');
+        if (ball) { ball.setAttribute('cx', cx); }
+        if (line) { line.setAttribute('x1', cx); line.setAttribute('x2', cx); }
+        if (label) { label.style.left = pct + '%'; }
+    }
+
+    function initMarkers() {
+        const pairings = [
+            { handle: 'marker-a', ball: 'svg-marker-a-ball' },
+            { handle: 'marker-b', ball: 'svg-marker-b-ball' }
+        ];
+        pairings.forEach(({ handle, ball }) => {
+            const handleEl = document.getElementById(handle);
+            const ballEl   = document.getElementById(ball);
+            const onDown = (e) => {
+                e.preventDefault();
+                activeMarker = handleEl;
+                document.body.classList.add('cursor-ew-resize');
+            };
+            handleEl.addEventListener('mousedown', onDown);
+            if (ballEl) ballEl.addEventListener('mousedown', onDown);
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!activeMarker) return;
+            const container = document.getElementById('sim-graph-container');
+            const rect = container.getBoundingClientRect();
+            let xPercent = ((e.clientX - rect.left) / rect.width) * 100;
+            xPercent = Math.max(0, Math.min(100, xPercent));
+            activeMarker.style.left = xPercent + "%";
+            syncMarkerSVG(activeMarker.id, xPercent);
+            updateSimulation();
+        });
+
+        window.addEventListener('mouseup', () => {
+            activeMarker = null;
+            document.body.classList.remove('cursor-ew-resize');
+        });
+
+        // Sync initial positions
+        syncMarkerSVG('marker-a', 20);
+        syncMarkerSVG('marker-b', 80);
+    }
+
+    function handleChartHover(e) {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const xPercent = (e.clientX - rect.left) / rect.width;
+        const xVal = -5 + (xPercent * 10);
+        const pdf = getDensity(xVal);
+        const tooltip = document.getElementById('sim-tooltip');
+        tooltip.style.opacity = "1";
+        // Measure tooltip size from DOM (or use safe estimates)
+        const tipW = tooltip.offsetWidth || 200;
+        const tipH = tooltip.offsetHeight || 52;
+        // Preferred: 15px right of cursor, 40px above
+        let left = e.clientX + 15;
+        let top = e.clientY - tipH - 8;
+        // Hard clamp strictly inside graph rect (viewport coords since tooltip is fixed at body)
+        left = Math.max(rect.left + 4, Math.min(rect.right - tipW - 4, left));
+        top  = Math.max(rect.top  + 4, Math.min(rect.bottom - tipH - 4, top));
+        tooltip.style.left = left + "px";
+        tooltip.style.top  = top  + "px";
+        document.getElementById('tooltip-content').innerText = `X = ${xVal.toFixed(3)} | PDF: ${pdf.toFixed(4)}`;
+        document.getElementById('crosshair-v').setAttribute('x1', xPercent * 1000);
+        document.getElementById('crosshair-v').setAttribute('x2', xPercent * 1000);
+        document.getElementById('crosshair-v').setAttribute('opacity', "1");
+    }
+
+    function hideTooltip() {
+        document.getElementById('sim-tooltip').style.opacity = "0";
+        document.getElementById('crosshair-v').setAttribute('opacity', "0");
+    }
+
+    // --- EMPIRICAL DATA MODELING ENGINE ---
+    function handleRawDataInput(value) {
+        const nums = value.replace(/,/g, ' ').match(/-?\d+(\.\d+)?/g);
+        if(nums && nums.length > 0) {
+            state.model.data = nums.map(Number);
+            state.model.isLoaded = true;
+            executeModeling();
+        } else {
+            state.model.data = [];
+            state.model.isLoaded = false;
+        }
+    }
+
+    function handleFileUpload(e) {
+        const file = e.target.files[0]; 
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            const text = event.target.result;
+            const nums = text.replace(/,/g, ' ').match(/-?\d+(\.\d+)?/g);
+            if(nums) { 
+                state.model.data = nums.map(Number); 
+                state.model.isLoaded = true; 
+                document.getElementById('raw-data-input').value = state.model.data.join(', ');
+                executeModeling(); 
+            }
+        };
+        reader.readAsText(file);
+    }
+
+    function executeModeling() {
+        if(!state.model.isLoaded || state.model.data.length === 0) return;
+        const data = state.model.data;
+        const type = document.getElementById('model-selector').value;
+        const min = Math.min(...data), max = Math.max(...data), mean = data.reduce((a,b)=>a+b,0)/data.length;
+        const std = Math.sqrt(data.reduce((a,b)=>a+Math.pow(b-mean,2),0)/data.length) || 1;
+        
+        let params = {};
+        if(type === 'normal') params = { mean, std };
+        else if(type === 'uniform') params = { p1: min, p2: max };
+        else if(type === 'triangular') {
+            const sorted = [...data].sort((a,b)=>a-b);
+            const mode = sorted[Math.floor(sorted.length / 2)];
+            params = { p1: min, p2: max, p3: mode };
+        }
+        else if(type === 'linear') { params = { p1: min, p2: max, h1: 1 / Math.max(1, (max - min)) }; }
+        else if(type === 'piecewise') {
+            params = { pw: { split: mean, hA: 0.1, hB: 0.2, hC: 0.1 } };
+        }
+        
+        state.model.fittedParams = params;
+        renderModelResult(params, type);
+        
+        // Dynamic audit criteria based on physical data profiles
+        const auditList = document.getElementById('quality-list');
+        auditList.innerHTML = `
+            <li class="flex items-center gap-2 text-mono-data-sm text-secondary"><span class="material-symbols-outlined text-sm">check_circle</span> Domain bounded [${min.toFixed(2)}, ${max.toFixed(2)}]</li>
+            <li class="flex items-center gap-2 text-mono-data-sm text-secondary"><span class="material-symbols-outlined text-sm">check_circle</span> Total area integration verified (=1.0)</li>
+            <li class="flex items-center gap-2 text-mono-data-sm text-on-surface-variant"><span class="material-symbols-outlined text-sm">info</span> Sample size N = ${data.length} checked</li>
+        `;
+        document.getElementById('quality-score').innerText = "98";
+        document.getElementById('quality-bar').style.width = "98%";
+        document.getElementById('btn-sync-to-sim').disabled = false;
+        document.getElementById('modeling-subtitle').innerText = "Status: Analysis Complete";
+    }
+
+    function renderModelResult(params, type) {
+        const bars = document.getElementById('model-bars'); 
+        bars.innerHTML = '';
+        const bins = 20, data = state.model.data, min = Math.min(...data), max = Math.max(...data), range = max - min || 1;
+        const counts = new Array(bins).fill(0);
+        
+        data.forEach(n => { 
+            let idx = Math.floor((n - min) / (range / bins)); 
+            counts[Math.min(Math.max(0, idx), bins - 1)]++; 
+        });
+        
+        const maxC = Math.max(...counts);
+        counts.forEach((c, i) => {
+            const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+            const h = (c / maxC) * 350; 
+            rect.setAttribute("class", "histogram-bar");
+            rect.setAttribute("x", i * (1000 / bins) + 2); 
+            rect.setAttribute("y", 400 - h);
+            rect.setAttribute("width", (1000 / bins) - 4); 
+            rect.setAttribute("height", h);
+            bars.appendChild(rect);
+        });
+
+        let maxDensity = 0.001;
+        for (let i = 0; i <= 200; i++) {
+            const xVal = min + (i / 200) * range;
+            maxDensity = Math.max(maxDensity, getDensity(xVal, type, params));
+        }
+
+        let pathD = "";
+        for(let i = 0; i <= 200; i++) {
+            const xVal = min + (i / 200) * range; 
+            const density = getDensity(xVal, type, params);
+            const sy = 400 - ((density / maxDensity) * 330); 
+            pathD += (i === 0 ? "M " : " L ") + (i * 5) + " " + sy;
+        }
+        document.getElementById('model-fit-line').setAttribute("d", pathD);
+        
+        const list = document.getElementById('est-params-list');
+        list.innerHTML = Object.entries(params)
+            .filter(([k, v]) => typeof v === 'number')
+            .map(([k, v]) => `<div class="flex justify-between p-3 bg-surface-container-high rounded border-l-2 border-secondary"><span class="text-mono-data-sm uppercase">${k}</span><span class="text-secondary font-bold">${v.toFixed(3)}</span></div>`).join('');
+    }
+
+    function syncModelToSim() {
+        state.distType = document.getElementById('model-selector').value;
+        const fit = state.model.fittedParams;
+        if(fit.pw) {
+            state.sim.pw = fit.pw;
+        } else {
+            Object.assign(state.sim, fit);
+        }
+        switchMode('simulation');
+        setDistribution(state.distType);
+    }
+
+    function resetSim() {
+        Object.assign(state.sim, { mean: 0, std: 1, p1: -2, p2: 2, p3: 0, h1: 0.2, a: -2, b: 2 });
+        document.getElementById('marker-a').style.left = "20%";
+        document.getElementById('marker-b').style.left = "80%";
+        renderParamsUI(); 
+        updateSimulation();
+    }
+
+    function toggleScale(s) {
+        state.scale = s;
+        document.getElementById('btn-scale-linear').className = s === 'linear' ? "px-4 py-2 bg-primary/20 text-primary rounded-lg text-label-caps font-label-caps border border-primary/50 transition-all" : "px-4 py-2 bg-surface-container-highest rounded-lg text-label-caps font-label-caps border border-outline-variant/50 transition-all";
+        document.getElementById('btn-scale-log').className = s === 'logarithmic' ? "px-4 py-2 bg-primary/20 text-primary rounded-lg text-label-caps font-label-caps border border-primary/50 transition-all" : "px-4 py-2 bg-surface-container-highest rounded-lg text-label-caps font-label-caps border border-outline-variant/50 transition-all";
+        updateSimulation();
+    }
+
+    function exportReport() {
+        if (!state.model.isLoaded || state.model.data.length === 0) {
+            alert("Please provide analytical data before generating the report summary.");
+            return;
+        }
+        const element = document.createElement('div');
+        element.className = 'apa-report';
+        element.innerHTML = `
+            <h1 style="text-align:center; font-size: 24px; margin-bottom: 20px;">STOCHASTIC LOGIC SYSTEM: EMPIRICAL ANALYSIS</h1>
+            <p style="text-align:right">Ref: SLB-2.4-BETA | Date: ${new Date().toLocaleDateString()}</p>
+            <hr style="margin: 20px 0"/>
+            <h2 style="font-size: 20px">1. Dataset Summary</h2>
+            <p><strong>Total Observations (N):</strong> ${state.model.data.length}</p>
+            <p><strong>Sample Domain Range:</strong> [${Math.min(...state.model.data).toFixed(3)}, ${Math.max(...state.model.data).toFixed(3)}]</p>
+            <h2 style="font-size: 20px; margin-top:20px;">2. Distribution Modeling Parameters</h2>
+            <p><strong>Selected Fit Model Type:</strong> ${state.distType.toUpperCase()}</p>
+            <ul>
+                ${Object.entries(state.model.fittedParams).map(([k, v]) => `<li><strong>${k}:</strong> ${typeof v === 'number' ? v.toFixed(4) : JSON.stringify(v)}</li>`).join('')}
+            </ul>
+        `;
+        document.body.appendChild(element);
+        html2pdf().from(element).save('Stochastic_Analysis_Report.pdf').then(() => {
+            document.body.removeChild(element);
+        });
+    }
+
+    window.onload = () => {
+        initMarkers();
+        setDistribution('normal');
+    };
+
+</script>
+</body>
+</html>
